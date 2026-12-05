@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds the `public` branch: the tree of a source branch (default master) minus the files that stay
-// private, as one new commit on top of the previous public one (the first is a root commit, so none of
+// private, as one new commit on top of the previous public one (the first is a root commit, or sits on --onto, so none of
 // the private history goes with it). Touches no working tree, index or other branch; pushing is a
 // separate, deliberate step:  git push <remote> public:main
 //

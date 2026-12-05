@@ -53,6 +53,8 @@ effectList = blinkFast
 
 ## Getting started
 
+- **New to all this?** [A Beginner's Guide](docs/beginners-guide.md) goes from a blank SD card to a blinking,
+  humming top light with a switch, step by step.
 - **Install:** `docs/install.md`. It covers any Linux box with systemd and Node.js 26: a Raspberry Pi, a mini PC, a VM.
   `scripts/install.sh` sets up the folders, the `cee` service and the secrets file.
 - **Try it on a PC:** `npm ci`, then `node src/engine.js --config config/examples --simulate`. Every
@@ -63,6 +65,7 @@ effectList = blinkFast
 
 | | |
 |---|---|
+| `docs/beginners-guide.md` | a step-by-step first build: wiring, settings, four tutorials |
 | `docs/spec-v2.md` | the specification: what the engine does, the settings, the modules |
 | `docs/scripting.md` | script commands per channel, names in expressions, placeholders |
 | `docs/plugins.md` | writing a plugin |

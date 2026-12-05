@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 242" role="img" aria-label="A cause starts an effect list, and its sub-effects drive the channels" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <rect width="760" height="242" fill="#ffffff"/>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a8a8a"/></marker></defs>
+  <text x="24" y="30" font-size="15" font-weight="600" fill="#1a1a1a">A cause starts an effect list; its sub-effects drive the channels</text>
+  <g font-size="11.5" fill="#5a5a5a" text-anchor="middle">
+    <text x="95" y="68">CAUSE</text><text x="285" y="68">MAPPING</text><text x="475" y="68">EFFECT LIST</text><text x="665" y="68">CHANNELS</text>
+  </g>
+  <g fill="none" stroke="#8a8a8a" stroke-width="1.25">
+    <path d="M170 150H208" marker-end="url(#a)"/><path d="M360 150H398" marker-end="url(#a)"/>
+    <path d="M550 150H570V110H588" marker-end="url(#a)"/><path d="M550 150H570V190H588" marker-end="url(#a)"/>
+  </g>
+  <rect x="20" y="118" width="150" height="64" rx="8" fill="none" stroke="#8a8a8a" stroke-width="1.25"/>
+  <rect x="210" y="118" width="150" height="64" rx="8" fill="none" stroke="#8a8a8a" stroke-width="1.25"/>
+  <rect x="400" y="118" width="150" height="64" rx="8" fill="#2b6cb0" fill-opacity="0.12" stroke="#2b6cb0" stroke-width="2"/>
+  <rect x="590" y="82" width="150" height="56" rx="8" fill="none" stroke="#8a8a8a" stroke-width="1.25"/>
+  <rect x="590" y="162" width="150" height="56" rx="8" fill="none" stroke="#8a8a8a" stroke-width="1.25"/>
+  <g text-anchor="middle">
+    <text x="95" y="146" font-weight="600" fill="#1a1a1a">Blink button</text><text x="95" y="166" font-size="11.5" fill="#5a5a5a">pressed on the web page</text>
+    <text x="285" y="146" font-weight="600" fill="#1a1a1a">blink.start</text><text x="285" y="166" font-size="11.5" fill="#5a5a5a">starts the list blink</text>
+    <text x="475" y="146" font-weight="600" fill="#1a1a1a">blink</text><text x="475" y="166" font-size="11.5" fill="#1a1a1a">two sub-effects</text>
+    <text x="665" y="106" font-weight="600" fill="#1a1a1a">Top light</text><text x="665" y="124" font-size="11.5" fill="#5a5a5a">on 0.5 s, off 0.5 s</text>
+    <text x="665" y="186" font-weight="600" fill="#1a1a1a">Speaker</text><text x="665" y="204" font-size="11.5" fill="#5a5a5a">PLAY hum.wav loop</text>
+  </g>
+</svg>

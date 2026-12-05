@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 324" role="img" aria-label="Six wires connect the Pi to the relay module and the switch" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <rect width="760" height="324" fill="#ffffff"/>
+  <text x="24" y="30" font-size="15" font-weight="600" fill="#1a1a1a">Six wires connect the Pi to the relay module and the switch</text>
+  <rect x="24" y="64" width="240" height="216" rx="8" fill="none" stroke="#8a8a8a" stroke-width="1.25"/>
+  <text x="40" y="90" font-weight="600" fill="#1a1a1a">Raspberry Pi</text>
+  <g fill="#1a1a1a">
+    <text x="40" y="114">Pin 2 · 5V</text><text x="40" y="144">Pin 6 · GND</text><text x="40" y="174">Pin 11 · GPIO 17</text>
+    <text x="40" y="204">Pin 13 · GPIO 27</text><text x="40" y="234">Pin 14 · GND</text><text x="40" y="264">Pin 15 · GPIO 22</text>
+  </g>
+  <g stroke="#8a8a8a" stroke-width="1.25" fill="#8a8a8a">
+    <line x1="264" y1="110" x2="400" y2="110"/><circle cx="264" cy="110" r="3.5"/><circle cx="400" cy="110" r="3.5"/>
+    <line x1="264" y1="140" x2="400" y2="140"/><circle cx="264" cy="140" r="3.5"/><circle cx="400" cy="140" r="3.5"/>
+    <line x1="264" y1="230" x2="330" y2="230"/><circle cx="264" cy="230" r="3.5"/><circle cx="330" cy="230" r="3.5"/>
+  </g>
+  <g stroke="#2b6cb0" stroke-width="2" fill="#2b6cb0">
+    <line x1="264" y1="170" x2="400" y2="170"/><circle cx="264" cy="170" r="3.5"/><circle cx="400" cy="170" r="3.5"/>
+    <line x1="264" y1="200" x2="400" y2="200"/><circle cx="264" cy="200" r="3.5"/><circle cx="400" cy="200" r="3.5"/>
+    <line x1="264" y1="260" x2="330" y2="260"/><circle cx="264" cy="260" r="3.5"/><circle cx="330" cy="260" r="3.5"/>
+  </g>
+  <line x1="330" y1="260" x2="350" y2="238" stroke="#1a1a1a" stroke-width="2"/>
+  <text x="360" y="252" font-weight="600" fill="#1a1a1a">Speed switch</text>
+  <rect x="400" y="72" width="160" height="150" rx="8" fill="none" stroke="#8a8a8a" stroke-width="1.25"/>
+  <text x="480" y="92" text-anchor="middle" font-weight="600" fill="#1a1a1a">Relay module</text>
+  <g font-size="11.5">
+    <text x="412" y="114" fill="#5a5a5a">VCC</text><text x="412" y="144" fill="#5a5a5a">GND</text>
+    <text x="412" y="174" fill="#1a1a1a">IN1</text><text x="412" y="204" fill="#1a1a1a">IN2</text>
+    <text x="548" y="154" text-anchor="end" fill="#5a5a5a">Relay 1</text><text x="548" y="214" text-anchor="end" fill="#5a5a5a">Relay 2</text>
+  </g>
+  <line x1="560" y1="150" x2="600" y2="150" stroke="#8a8a8a" stroke-width="1.25"/>
+  <line x1="560" y1="210" x2="600" y2="210" stroke="#8a8a8a" stroke-width="1.25"/>
+  <rect x="600" y="132" width="136" height="36" rx="8" fill="none" stroke="#8a8a8a" stroke-width="1.25"/>
+  <rect x="600" y="192" width="136" height="36" rx="8" fill="none" stroke="#8a8a8a" stroke-width="1.25"/>
+  <text x="668" y="154" text-anchor="middle" font-weight="600" fill="#1a1a1a">Top light</text>
+  <text x="668" y="214" text-anchor="middle" font-weight="600" fill="#1a1a1a">Interior light</text>
+  <g font-size="11.5" fill="#5a5a5a">
+    <text x="400" y="290">Blue = signal wires the engine uses (GPIO 17, 27, 22)</text>
+    <text x="400" y="308">Each relay switches its lamp's own power (COM to NO)</text>
+  </g>
+</svg>
