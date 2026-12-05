@@ -575,3 +575,20 @@ test('CONTINUE_PARTIAL: a sub-effect its cause already ended is not resumed afte
   assert.deepEqual(runner.started(), ['show#0', 'show#1', 'alarm#0']);
   assert.equal(state(r, 'show'), 'active'); // b still holds
 });
+
+test('CONTINUE_PARTIAL: a higher list that needs several of its channels takes them all (theme over night lights)', async () => {
+  const cfg = await configFor({
+    night: { priority: 700, policy: 'CONTINUE_PARTIAL', subs: [['a'], ['b'], ['c']] },
+    theme: { priority: 3, subs: [['a'], ['b']] },
+  });
+  const { rm: r, runner } = setup(cfg);
+  r.request('night');
+  r.request('theme');
+  assert.equal(state(r, 'theme'), 'active');
+  assert.equal(runner.get('night', 0).state, 'killed');
+  assert.equal(runner.get('night', 1).state, 'killed');
+  assert.equal(runner.get('night', 2).state, 'running'); // the light theme doesn't use stays on
+  runner.finish('theme', 0);
+  runner.finish('theme', 1);
+  assert.deepEqual(runner.started(), ['night#0', 'night#1', 'night#2', 'theme#0', 'theme#1', 'night#0', 'night#1']);
+});

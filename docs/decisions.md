@@ -750,3 +750,12 @@ All ten findings held up and were fixed:
   - A `format = lines` watch on a file it can see but not read marks the input stale instead of crashing; the poll loop catches anything else.
   - An empty `stateDir` outside systemd uses /var/lib/cee where it exists, never the base folder (which may be a network share).
 **Reason:** a crash loop or a silently changed meaning after an upgrade would hit other installs once the code is public.
+
+## 2026-12-05 — Fix: a CONTINUE_PARTIAL list holding several channels could not be preempted
+
+**Found on the Pi:** with the night lights on, the theme button (priority 3) queued instead of taking the
+lights from `night.lights` (priority 700). Effects that need one light (the chime, the phone-box scare) worked.
+**Cause:** the resource manager's planner chose the partial list as a victim for the first channel, then skipped
+it on every later channel without counting those channels as freed (a CONTINUE_PARTIAL victim gives up only the
+channels it is asked for), so no plan was found. **Fix:** a partial victim stays a candidate for each channel it
+holds that it hasn't yet been asked for. Test: "theme over night lights" in `test/resourceManager.test.js`.

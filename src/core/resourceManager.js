@@ -399,12 +399,16 @@ export class ResourceManager {
         if (v.cfg.preemptionPolicy !== 'CONTINUE_PARTIAL' || taken.has(chName)) free += freedBy(v);
       }
       if (free >= count) continue;
+      // A CONTINUE_PARTIAL list already chosen for another channel is still a candidate here: it
+      // gives up only the channels it is asked for, so this one has not been counted yet.
       const candidates = [...new Set(holders.map((h) => h.list))]
-        .filter((l) => l !== list && l.priority > list.priority && !victims.has(l))
+        .filter((l) => l !== list && l.priority > list.priority && !victims.has(l)
+          || (victims.has(l) && l.cfg.preemptionPolicy === 'CONTINUE_PARTIAL' && !victims.get(l).has(chName)))
         .sort((a, b) => b.priority - a.priority || latestStart(b, chName) - latestStart(a, chName));
       for (const v of candidates) {
         if (free >= count) break;
-        victims.set(v, new Set([chName]));
+        if (victims.has(v)) victims.get(v).add(chName);
+        else victims.set(v, new Set([chName]));
         free += freedBy(v);
       }
       if (free < count) return null;
