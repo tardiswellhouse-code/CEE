@@ -15,3 +15,6 @@ secrets.ini
 /out/
 /web/
 /media/
+
+# one-off helper scripts
+.tmp-*
