@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CEE Control</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/theme.js" defer></script>
+<script src="/app.js" defer></script>
+</head>
+<body data-page="control">
+<header class="bar">
+  <h1 id="title">CEE</h1>
+  <nav><a href="/control" aria-current="page">Control</a><a href="/system">System</a><a href="/admin">Test</a><a href="/config">Config</a><a href="/style">Style</a></nav>
+  <span id="conn" class="conn">connecting…</span>
+</header>
+<main>
+  <section class="now" aria-live="polite">
+    <h2>Now</h2>
+    <div id="now" class="now-items"><span class="muted">—</span></div>
+  </section>
+  <section>
+    <div id="buttons" class="groups"><p class="muted">No webui_button causes configured.</p></div>
+  </section>
+  <p id="toast" class="toast" role="status"></p>
+</main>
+</body>
+</html>

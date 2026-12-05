@@ -1,0 +1,11 @@
+# cee-netwatch — reconnects the Wi-Fi when it has silently lost its address or gateway (NetworkManager).
+# A template: scripts/install.sh --with-netwatch <interface> fills in @IFACE@ and installs the script
+# as /usr/local/sbin/cee-netwatch (outside any file share: it runs as root).
+[Unit]
+Description=CEE network watchdog (one check)
+After=NetworkManager.service
+
+[Service]
+Type=oneshot
+Environment=NETWATCH_IFACE=@IFACE@
+ExecStart=/usr/local/sbin/cee-netwatch

@@ -1,0 +1,17 @@
+node_modules/
+*.log
+logs/
+# Secrets never go in the repo (setup-notes §10 #5)
+secrets.ini
+**/secrets*.ini
+.env
+# Large audio stays out of git; originals live in G:\Tardisv3
+*.wav
+
+# a checkout used as its own install folder (src/lib/paths.js)
+/sounds/
+/plugins/
+/state/
+/out/
+/web/
+/media/

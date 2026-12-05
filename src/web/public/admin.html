@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CEE Test</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/theme.js" defer></script>
+<script src="/app.js" defer></script>
+</head>
+<body data-page="admin">
+<header class="bar">
+  <h1 id="title">CEE</h1>
+  <nav><a href="/control">Control</a><a href="/system">System</a><a href="/admin" aria-current="page">Test</a><a href="/config">Config</a><a href="/style">Style</a></nav>
+  <span id="conn" class="conn">connecting…</span>
+</header>
+<main>
+  <section class="card">
+    <h2>Fire any cause</h2>
+    <p class="muted">A forced emit skips the cause section's own filters (inactive, cooldown, rate limit, settle);
+      the effect list's rules (already running, time mask, list cooldown) still apply.</p>
+    <div class="log-tools">
+      <label>Filter <input id="adminFilter" type="search" placeholder="cause, section or effect list"></label>
+    </div>
+    <p id="toast" class="toast" role="status"></p>
+    <div id="admin" class="scroll"><p class="muted">Loading…</p></div>
+  </section>
+</main>
+</body>
+</html>

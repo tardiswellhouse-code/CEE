@@ -1,0 +1,4 @@
+ 0 [wm8960soundcard]: simple-card - wm8960-soundcard
+                      wm8960-soundcard
+ 1 [vc4hdmi        ]: vc4-hdmi - vc4-hdmi
+                      vc4-hdmi

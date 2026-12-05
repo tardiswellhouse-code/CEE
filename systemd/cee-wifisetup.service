@@ -1,0 +1,20 @@
+# cee-wifisetup — the setup Wi-Fi: when @IFACE@ is on no network for 2 minutes, it becomes an access point
+# "<hostname>-setup" with a page at http://10.42.0.1/ for picking a network (decisions.md 2026-11-26).
+# A template: scripts/install.sh --with-wifi-setup <interface> fills in @NODE@ and @IFACE@ and copies the
+# script to /usr/local/lib/cee (it runs as root, so never from the network-shared engine folder).
+[Unit]
+Description=CEE setup Wi-Fi (pick a network on site)
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=simple
+ExecStart=@NODE@ /usr/local/lib/cee/wifi-setup.mjs --iface @IFACE@ --settings /etc/cee/wifi-setup.ini
+# Stopped or crashed: no setup Wi-Fi left behind; NetworkManager goes back to the known networks.
+ExecStopPost=-/usr/bin/nmcli connection down id cee-setup
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

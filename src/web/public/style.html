@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CEE Style</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/theme.js" defer></script>
+<script src="/style.js" defer></script>
+</head>
+<body data-page="style">
+<header class="bar">
+  <h1 id="title">CEE</h1>
+  <nav><a href="/control">Control</a><a href="/system">System</a><a href="/admin">Test</a><a href="/config">Config</a><a href="/style" aria-current="page">Style</a></nav>
+  <span id="dirty" class="conn">no changes</span>
+</header>
+<main>
+  <section class="card">
+    <h2>Look of these pages</h2>
+    <p class="muted">Changes show here at once; Save keeps them for every page (no engine restart).
+      Images live in <code id="dir">the web folder</code> on the Pi — drop them in over Samba or upload one here.</p>
+    <p id="toast" class="toast" role="status"></p>
+    <div class="style-form">
+      <label>Name in the header
+        <input id="name" type="text" maxlength="60" autocomplete="off">
+        <span class="muted" id="nameHint"></span>
+      </label>
+      <div>
+        <h2>Background</h2>
+        <div id="images" class="style-grid"><p class="muted">Loading…</p></div>
+      </div>
+      <div class="style-row">
+        <label class="style-row"><input type="radio" name="mode" value="tile" checked> Repeat (tile down the page)</label>
+        <label class="style-row"><input type="radio" name="mode" value="cover"> Stretch to fill the window</label>
+      </div>
+      <label>Box opacity over the background: <span id="opacityVal"></span>
+        <input id="opacity" type="range" min="20" max="100" step="5">
+        <span class="muted">Lower shows more of the picture through the boxes; higher keeps text easier to read.</span>
+      </label>
+      <div class="style-row">
+        <label class="style-row">Upload an image (JPG, PNG, GIF, WebP; 5 MB at most)
+          <input id="upload" type="file" accept="image/jpeg,image/png,image/gif,image/webp"></label>
+      </div>
+      <div class="style-row">
+        <button id="save" type="button" class="btn primary">Save</button>
+        <button id="revert" type="button" class="btn">Discard</button>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Everything runs on Linux (the Pi): keep LF in the repo and in the working copy.
+* text=auto eol=lf
+
+# Binary assets
+*.wav binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.odt binary
+*.docx binary

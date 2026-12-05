@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CEE System</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/theme.js" defer></script>
+<script src="/app.js" defer></script>
+</head>
+<body data-page="diagnostic">
+<header class="bar">
+  <h1 id="title">CEE</h1>
+  <nav><a href="/control">Control</a><a href="/system" aria-current="page">System</a><a href="/admin">Test</a><a href="/config">Config</a><a href="/style">Style</a></nav>
+  <span id="conn" class="conn">connecting…</span>
+</header>
+<main class="diag">
+  <section class="card"><h2>Engine</h2><dl id="engine" class="kv"></dl>
+    <p><button id="restart" type="button">Restart the engine</button> <span id="restartNote" class="muted"></span></p></section>
+  <section class="card wide"><h2>Inputs</h2><div id="inputs" class="scroll"></div></section>
+  <section class="card wide"><h2>Phone</h2><div id="sip" class="scroll"></div></section>
+  <section class="card"><h2>Mail queue</h2><div id="mail" class="scroll"></div></section>
+  <section class="card wide"><h2>Names for scripts</h2>
+    <p class="muted">Every name a script, <code>when</code> or <code>WAIT UNTIL</code> can read, with its value now.</p>
+    <div class="log-tools"><label>Filter <input id="namesFilter" type="search" placeholder="part of a name"></label></div>
+    <div id="names" class="scroll"></div></section>
+  <section class="card wide"><h2>Effect lists</h2><div id="lists" class="scroll"></div></section>
+  <section class="card wide"><h2>Channels</h2><div id="channels" class="scroll"></div></section>
+  <section class="card wide"><h2>Causes</h2><div id="causes" class="scroll"></div></section>
+  <section class="card wide log">
+    <h2>Log</h2>
+    <div class="log-tools">
+      <label>Level
+        <select id="logLevel">
+          <option value="DEBUG">debug +</option>
+          <option value="INFO" selected>info +</option>
+          <option value="WARN">warn +</option>
+          <option value="ERROR">error</option>
+        </select>
+      </label>
+      <label>Filter <input id="logFilter" type="search" placeholder="text in the line"></label>
+      <button id="logPause" type="button">Pause</button>
+      <button id="logClear" type="button">Clear</button>
+    </div>
+    <ol id="log" class="loglines"></ol>
+  </section>
+</main>
+</body>
+</html>

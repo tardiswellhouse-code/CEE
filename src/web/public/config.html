@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CEE Config</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/theme.js" defer></script>
+<script src="/config.js" defer></script>
+</head>
+<body data-page="config">
+<header class="bar">
+  <h1 id="title">CEE</h1>
+  <nav><a href="/control">Control</a><a href="/system">System</a><a href="/admin">Test</a><a href="/config" aria-current="page">Config</a><a href="/style">Style</a></nav>
+  <span id="dirty" class="conn">no changes</span>
+</header>
+<main class="cfg">
+  <div class="cfg-bar">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="cfg-actions">
+      <input id="cfgFilter" type="search" placeholder="Filter sections">
+      <button id="btnCheck" type="button">Check</button>
+      <button id="btnSave" type="button" class="primary">Save &amp; restart</button>
+      <button id="btnDiscard" type="button">Discard</button>
+    </div>
+  </div>
+  <p id="toast" class="toast" role="status"></p>
+  <div id="errors" class="cfg-errors" hidden></div>
+  <div id="panel"><p class="muted">Loading…</p></div>
+  <details class="card help" id="help">
+    <summary>Script help</summary>
+    <div class="help-body">
+      <p><b>Steps</b> are separated by <code>;</code>. A long script can continue on the next line with <code>\</code> at the end.</p>
+      <ul>
+        <li><b>Lights</b> (pwm / onoff): an equation of <code>t</code> (seconds) — <code>0.5</code>, <code>1 FOR 3</code>,
+          <code>0.5+0.5*Math.sin(t*2*Math.PI)</code>, <code>… FOR 0:20</code> (t from 0 to 20), <code>… UNTIL sip.ringing</code>.</li>
+        <li><b>Sound</b> (audio): <code>PLAY /home/doctor/tardis/sounds/x.wav</code> with options <code>gain=-12</code>, <code>t=2:10</code>, <code>loop</code>;
+          <code>PLAY dir/</code> plays a random file from a folder.</li>
+        <li><b>Meta</b>: <code>EMIT cause</code>, <code>EMIT cause AFTER 5</code>, <code>CUE name</code>, <code>WAIT CUE name</code> (between sub-effects of one list), <code>WAIT FOR 2</code>, <code>WAIT UNTIL …</code>,
+          <code>SET_VAR x = 1</code>, <code>CANCEL_EFFECT list</code>, <code>ACTIVATE_CAUSE section</code>, <code>SEND_EMAIL to=… subject=… body=…</code>;
+          phone: <code>SIP_ANSWER</code>, <code>SIP_CALL sip:user@host</code>, <code>WAIT_ANSWER timeout=30</code>, <code>PLAY …</code> (into the call),
+          <code>HANGUP</code>, <code>ON_HANGUP emit=…</code>, <code>ON_NOANSWER emit=…</code>, <code>ON_BUSY emit=…</code>.</li>
+      </ul>
+      <p><b>Names</b> in expressions: <code>t</code>, <code>Math.*</code>, <code>sys.time.hour|minute|second|dayOfWeek|hour12</code>,
+        <code>sys.var.name</code>, <code>rm.channel.X.idle|priority|queueDepth</code>, <code>rm.effectList.X.state|active</code>,
+        <code>sip.registered|calling|ringing|inCall|incoming</code>, <code>in.plugin.input</code> (a plugin input's reading; <code>.stale</code>), <code>env('file.wav', t)</code>. Operators as in JavaScript: <code>&amp;&amp; || ! ?: % **</code>.</p>
+      <p><b>Terminate</b>: <code>UNTIL channel.self</code> (when the script ends), <code>UNTIL audio.self</code>, <code>UNTIL &lt;expression&gt;</code>,
+        <code>UNTIL channel.X</code>, <code>UNTIL effectList.X</code>, <code>UNTIL CUE name</code>, <code>UNTIL CAUSE name</code> (ends when that cause happens), <code>LOOP 3</code>, <code>LOOP 0</code> (forever), <code>LOOP FOR 30</code>,
+        <code>LOOP UNTIL …</code>; then <code>| RELEASE 0.5</code> = fade out / play on for that many seconds, or <code>| OFF</code> = off at once.</p>
+    </div>
+  </details>
+</main>
+</body>
+</html>

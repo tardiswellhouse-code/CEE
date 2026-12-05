@@ -1,0 +1,20 @@
+# cee-fan — enclosure fan controller, independent of the engine (Raspberry Pi: uses vcgencmd).
+# A template: scripts/install.sh --with-fan fills in @USER@, @BASE@ and @NODE@.
+[Unit]
+Description=CEE enclosure fan controller
+After=local-fs.target
+
+[Service]
+Type=simple
+User=@USER@
+ExecStart=@NODE@ @BASE@/engine/src/services/fan.js --config @BASE@/config/fan.ini
+Restart=always
+RestartSec=2
+# /run/cee holds fan.json; it disappears when the service stops, so the engine's file_watch
+# sees the file go stale/missing and can raise the alarm.
+RuntimeDirectory=cee
+RuntimeDirectoryMode=0755
+TimeoutStopSec=5
+
+[Install]
+WantedBy=multi-user.target

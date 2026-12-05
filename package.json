@@ -1,0 +1,26 @@
+{
+  "name": "cee",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CEE: a generic cause-and-effect engine for interactive props (lights, sound, a SIP phone, sensors) on a Raspberry Pi or any Linux box.",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/engine.js",
+  "engines": {
+    "node": ">=26 <27"
+  },
+  "scripts": {
+    "start": "node src/engine.js",
+    "test": "node --test",
+    "deploy": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy.ps1"
+  },
+  "optionalDependencies": {
+    "i2c-bus": "5.2.3"
+  },
+  "allowScripts": {
+    "i2c-bus@5.2.3": true
+  },
+  "dependencies": {
+    "nodemailer": "10.3.1"
+  }
+}

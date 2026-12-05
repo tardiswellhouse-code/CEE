@@ -1,0 +1,7 @@
+{
+  "id": "snmptrap",
+  "name": "SNMP traps (SNMPv2c)",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "Adds the SNMP_TRAP script step: sends an SNMPv2c trap (RFC 3416) to a trap receiver. The worked example in docs/plugins.md."
+}

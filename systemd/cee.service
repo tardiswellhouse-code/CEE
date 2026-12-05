@@ -1,0 +1,30 @@
+# cee — the cause-and-effect engine, run unattended. A template: scripts/install.sh fills in
+# @USER@ (the user it runs as), @BASE@ (the install folder: config/, sounds/, engine/ …) and @NODE@,
+# and installs it as /etc/systemd/system/cee.service. Don't copy this file by hand.
+# Logs: journalctl -u cee -f
+# Bench runs by hand need it stopped first (SIP port, GPIO lines, audio): sudo systemctl stop cee
+[Unit]
+Description=CEE cause-and-effect engine
+Wants=network-online.target
+After=network-online.target sound.target cee-fan.service
+
+[Service]
+Type=simple
+User=@USER@
+WorkingDirectory=@BASE@/engine
+ExecStart=@NODE@ @BASE@/engine/src/engine.js --config @BASE@/config
+Restart=always
+RestartSec=5
+# No Nice: the speaker gaps were the SD card stalling (decisions.md 2026-11-19), not CPU.
+# File reads run on libuv's thread pool (4 by default): more threads, so reads stuck in a card stall
+# can't hold up the engine's own file writes behind them.
+Environment=UV_THREADPOOL_SIZE=8
+# /var/lib/cee (owned by @USER@): the mail spool, SIP bindings and credentials — off any file share.
+# The engine finds it through $STATE_DIRECTORY when [engine] stateDir is empty.
+StateDirectory=cee
+StateDirectoryMode=0750
+# SIGTERM → shutdown effect lists, safe state; the engine forces its own exit before this.
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target
