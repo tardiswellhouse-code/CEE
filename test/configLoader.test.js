@@ -734,3 +734,13 @@ test('migrate-config: a version-2 folder (no [config]) converts to 3 and loads; 
   await loadConfig(dir, { secretsFile: null });
   assert.equal(upgrade(original['mappings.ini'], 'mappings.ini').text, original['mappings.ini']);
 });
+
+test('channel = caller: allowed when there is a phone, checked as a phone script; a reserved name', async () => {
+  const sipOn = { replace: ['[plugin.sip]\nenabled     = false', '[plugin.sip]\nenabled     = true'] };
+  const list = (script) => ({ append: `[effectlist.answerIt]\npriority = 4\n[subeffect]\nchannel = caller\nscript = ${script}\nterminate = UNTIL channel.self\n[end.effectlist.answerIt]` });
+  const ok = await loadConfig(await fixture({ 'plugins.ini': sipOn, 'mappings.ini': list('SIP_ANSWER ; WAIT FOR 1 ; HANGUP') }), { secretsFile: null });
+  assert.equal(ok.effectLists.answerIt.subeffects[0].channel, 'caller');
+  await oneError(await fixture({ 'mappings.ini': list('SIP_ANSWER') }), 'mappings.ini', /channel = caller needs a phone/);
+  const errs = await errorsOf(await fixture({ 'plugins.ini': sipOn, 'mappings.ini': list('SET_PWM 1') }));
+  assert.ok(errs.length >= 1, 'a light step on a phone is refused');
+});

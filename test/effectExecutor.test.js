@@ -49,7 +49,7 @@ class FakeAudio {
   }
 }
 
-async function setup(lists, { hour = 12, sip = { available: false } } = {}) {
+async function setup(lists, { hour = 12, sip = { available: false }, wallClock = null } = {}) {
   const config = await configFor(lists);
   const entries = [];
   const logger = createLogger({ level: 'DEBUG', stream: { write: (s) => entries.push(JSON.parse(s)) } });
@@ -62,7 +62,7 @@ async function setup(lists, { hour = 12, sip = { available: false } } = {}) {
   let now = 0;
   const ex = new EffectExecutor({
     config, outputs, audio, vars, logger,
-    now: () => now, wallClock: () => new Date(2026, 10, 16, hour, 0), autoTick: false,
+    now: () => now, wallClock: wallClock ?? (() => new Date(2026, 10, 16, hour, 0)), autoTick: false,
   });
   const sipSteps = sipRuntimes(sip.available ? sip : null);
   for (const [k, rt] of Object.entries(sipSteps.runtimes)) ex.registerStepRuntime(k, rt);
@@ -198,6 +198,34 @@ test('LOOP sys.time.hour12 at 3 o\'clock chimes 3 times (decisions.md)', async (
   }
   assert.equal(s.audio.plays.length, 3);
   assert.equal(s.state('chime'), 'inactive');
+});
+
+test('a list started just after the hour reads the new hour, not the last tick\'s (1 pm chimed 12, 2026-12-11)', async () => {
+  let wall = new Date(2026, 11, 11, 12, 59, 59, 995);
+  const s = await setup({ chime: [10, [['audio', 'PLAY /s/chime.wav', 'LOOP sys.time.hour12']]] }, { wallClock: () => wall });
+  s.at(1); // a tick (another list's light running) …
+  assert.equal(s.ex.sysTime().hour12, 12); // … whose formula read the clock at 12:59:59.995
+  wall = new Date(2026, 11, 11, 13, 0, 0, 6); // the cron fires at 13:00:00.006, before the next tick
+  s.rm.request('chime');
+  for (let i = 0; i < 13 && s.state('chime') === 'active'; i++) {
+    s.audio.plays.at(-1).finish();
+    await flush();
+  }
+  assert.equal(s.audio.plays.length, 1);
+});
+
+test('sys.time is read from the clock at every use, inside a running list too (decisions.md 2026-12-16)', async () => {
+  let wall = new Date(2026, 11, 16, 12, 59, 59, 990);
+  const s = await setup({ fx: [5, [['logic', 'WAIT UNTIL sys.time.hour == 13; SET_VAR rang = 1; WAIT 1']]] }, { wallClock: () => wall });
+  s.rm.request('fx');
+  s.at(10);
+  const ctx = s.ex.context();
+  assert.equal(ctx.time.hour, 12);
+  assert.equal(s.vars.get('rang'), 0);
+  wall = new Date(2026, 11, 16, 13, 0, 0, 0);
+  assert.equal(ctx.time.hour, 13); // a context kept across the hour reads the new hour
+  s.at(20); // the next tick sees 13 at once
+  assert.equal(s.vars.get('rang'), 1);
 });
 
 test('LOOP <expression> below 1 plays nothing', async () => {

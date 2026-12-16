@@ -18,6 +18,24 @@
   <section class="card"><h2>Engine</h2><dl id="engine" class="kv"></dl>
     <p><button id="restart" type="button">Restart the engine</button> <span id="restartNote" class="muted"></span></p></section>
   <section class="card wide"><h2>Inputs</h2><div id="inputs" class="scroll"></div></section>
+  <section class="card wide" id="graphsCard" hidden><h2>Graphs</h2>
+    <p class="muted">Data logs written by <code>APPEND_FILE</code>; pick which in Config → Files → graph rows.</p>
+    <div id="graphPick" class="graph-pick" role="radiogroup" aria-label="Graph"></div>
+    <div class="log-tools">
+      <label>Span <select id="graphSpan">
+        <option value="0">everything in the file</option>
+        <option value="1">last hour</option>
+        <option value="6">last 6 hours</option>
+        <option value="24" selected>last 24 hours</option>
+        <option value="168">last 7 days</option>
+        <option value="720">last 30 days</option>
+      </select></label>
+      <button id="graphRefresh" type="button">Refresh</button>
+      <span id="graphNote" class="muted"></span>
+    </div>
+    <div id="graph" class="graph"></div>
+    <details class="graph-table"><summary>Last readings as a table</summary><div id="graphTable" class="scroll"></div></details>
+  </section>
   <section class="card wide"><h2>Phone</h2><div id="sip" class="scroll"></div></section>
   <section class="card"><h2>Mail queue</h2><div id="mail" class="scroll"></div></section>
   <section class="card wide"><h2>Names for scripts</h2>

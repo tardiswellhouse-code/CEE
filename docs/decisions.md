@@ -759,3 +759,66 @@ lights from `night.lights` (priority 700). Effects that need one light (the chim
 it on every later channel without counting those channels as freed (a CONTINUE_PARTIAL victim gives up only the
 channels it is asked for), so no plan was found. **Fix:** a partial victim stays a candidate for each channel it
 holds that it hasn't yet been asked for. Test: "theme over night lights" in `test/resourceManager.test.js`.
+
+## 2026-12-05 — Logic test `onTime`: on-time added up over a sliding window
+
+**Decision:** a new logic test, `when = onTime` with `onSec` and `windowSec`: in while the input has been
+active for `onSec` or more in total within the last `windowSec`, one long run or many short ones. It wakes
+exactly when the total crosses `onSec` (both ways), with no polling. **Reason:** the owner wants an email when
+the well pump runs more than 30 minutes of any hour. `for` only sees one continuous run, and `count` counts
+starts, not minutes. **Live config:** `cause.pumpDuty` (onSec 1800, windowSec 3600, `on = enter`) emits
+`pump.overworked` → `pumpOverworked` emails the owner. Also, the pump light now blinks 4 s on / 4 s off.
+
+## 2026-12-05 — `channel = caller`: one effect list for whichever phone called
+
+**Decision:** a sub-effect may name `channel = caller`. It runs on the phone whose call started the effect
+list, bound when the list is requested and kept for that run (a restart or a resume keeps it). The phone
+travels with the cause: the SIP manager tags dialled and in-call causes with the call's phone, and a
+sub-effect passes its phone on with every cause it emits (EMIT, IVR emit, ON_HANGUP …), so chained lists keep
+the same caller. Without a phone (a web button, a timer, a cause from a non-phone effect) the list is not
+started and `effectList.noCaller` is logged (WARN). `caller` takes the phone's own contest rule (phones are
+conduits: the SIP manager decides who holds a call). The loader checks the script as a phone script and needs
+at least one phone; `caller` is a reserved channel name; the editor offers it when there is a phone.
+**Reason:** the owner wants any phone to get the same treatment: `[cause.phone] phone = *` already heard every
+phone, but its effect lists named one phone's channel, so a call from another phone would have been answered
+on the wrong line. Copies of every phone effect per phone were the alternative (no engine change); the owner
+chose `caller`.
+**Live config:** `[cause.phone] phone = *`; phone.menu / materialize / dematerialize / cloister / theme / ivr on
+`channel = caller`. Phone to phone: the police box dials 101 (`[cause.phone.toAndroid]`) and the Android
+dials 100 (`[cause.phone.toBox]`), each a `SIP_BRIDGE` to the other. The call-back and the phone-box scare
+still ring the police box by name. The police box phone was renamed `policeBoxPhone` (from `tardis`) the same day.
+
+## 2026-12-08 — Graphs of data logs on the System page
+
+**Decision:** a `[plugin.file]` **graph row** names a data log (a file in writeDir that `APPEND_FILE` writes, a
+line per reading) and which columns are X and Y; with `show` ticked (the default) the System page's **Graphs**
+card offers it as a radio button and draws it from the file as it stands (its last `maxLines` lines, default
+5000; `GET /api/graphs`, `GET /api/graphs/<row>`). Columns count from 1. `x = 0`: no X column, the lines in
+order; a date / time column makes a time axis (a date column followed by a time column,
+`{sys.time.date},{sys.time.clock}`, counts as one X); numbers make a number axis. `y = 0`: the last column (a log
+of just the value). Lines whose Y is not a number (`unknown` before a probe answers) are skipped and counted.
+`separator` = comma / tab / semicolon / space. The card: one graph at a time, a span (1 h … 30 days, or the
+whole file) when X is time, a hover readout, and the last readings as a table; it refreshes every minute.
+**Reason:** the owner wants graphs of readings such as temperature, set up the way a cause's Control button is
+(a tick box), and from what the box already writes as text: nothing is recorded that the owner did not ask
+APPEND_FILE to write. A built-in recorder of every input was started first and dropped at the owner's word.
+**Live config:** `graph.wellTemp` and `graph.enclosure` on `temperature.csv` (written every 15 minutes by
+`log.temperature`: date, time, well, enclosure; x = 1, y = 3 and 4).
+
+## 2026-12-11 — sys.time is read fresh when an effect list starts
+
+**Decision:** the executor's copy of `sys.time.*` (refreshed once per tick, so light formulas don't read the
+clock every frame) is also refreshed when a list starts (`EffectExecutor.start`).
+**Reason:** at 1 pm on 2026-12-11 the TARDIS chimed 12 times. The cron fired at 13:00:00.006, and the chime's
+`LOOP sys.time.hour12` was counted from the copy the last tick had made at 12:59:59.99x while the pump light
+was running (between ticks a starting list saw the hour before). The log shows the same at 6 and 7 pm on
+2026-12-10 (5 and 6 strokes, with the night lights running). A list started between ticks now reads the clock.
+
+## 2026-12-16 — sys.time is never a stored copy
+
+**Decision:** `sys.time.*` is read from the clock at every use: in expressions (the context's `time` is a
+getter, so a kept context reads live too), `LOOP` counts, `WAIT UNTIL`, and `{sys.time.…}` placeholders. The
+per-tick copy is gone, and with it the 2026-12-11 refresh-at-start patch.
+**Reason:** the owner: an effect may run for any length of time, so a time value must be the time now. The copy
+only saved a clock read per expression (about a microsecond, at ~50 frames a second), and it caused the 12
+strokes at 1 pm (2026-12-11).

@@ -594,3 +594,30 @@ test('lines: activating a line\'s cause (or its section) re-arms a level that st
   assert.deepEqual(cm.names(), ['dusk', 'dusk']);
   r.stop();
 });
+
+test('logic onTime: in once the input has been on onSec in total within the last windowSec (runs add up; old ones slide out)', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+  const inputs = registry(LOGIC);
+  const pin = inputs.handle('gpio.pump');
+  const cm = fakeCm();
+  const line = (on, emit) => ({ when: 'onTime', on, for: 0, emit, repeatSec: 0, onSec: 1800, windowSec: 3600 });
+  const r = createLogic({ name: 'pumpDuty', cfg: { input: 'gpio.pump', line: [line('enter', 'pump.overworked'), line('leave', 'pump.rested')] },
+    cm, inputs, logger, mono: () => Date.now() });
+  r.start();
+  const MIN = 60000;
+  pin.update(0);
+  // on 0–12, 20–32, 40–50 (minutes): 24 min by minute 40, so 30 min of any hour is reached at minute 46
+  pin.update(1); t.mock.timers.tick(12 * MIN); pin.update(0); t.mock.timers.tick(8 * MIN);
+  pin.update(1); t.mock.timers.tick(12 * MIN); pin.update(0); t.mock.timers.tick(8 * MIN);
+  pin.update(1); t.mock.timers.tick(5.9 * MIN);
+  assert.deepEqual(cm.names(), []);
+  t.mock.timers.tick(0.2 * MIN);
+  assert.deepEqual(cm.names(), ['pump.overworked']);
+  t.mock.timers.tick(3.9 * MIN); pin.update(0); // off at minute 50: 34 min in the last hour
+  // from minute 60 the first run slides out of the window: below 30 min just after minute 64
+  t.mock.timers.tick(13.9 * MIN);
+  assert.deepEqual(cm.names(), ['pump.overworked']);
+  t.mock.timers.tick(0.2 * MIN);
+  assert.deepEqual(cm.names(), ['pump.overworked', 'pump.rested']);
+  r.stop();
+});

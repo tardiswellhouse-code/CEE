@@ -95,9 +95,10 @@ export class CauseManager {
    * so the section's active flag and filters (when, count, settle, cooldown, maxPerHour) don't
    * apply; the storm guard and every effect-list rule (idempotent, time mask, list cooldown) do.
    */
-  emit(name, { source = 'unknown', section, settled = false, force = false } = {}) {
+  emit(name, { source = 'unknown', section, settled = false, force = false, phone } = {}) {
     if (this.stopped) return;
-    this.queue.push({ name, source, section: force ? undefined : section, settled, force });
+    // phone: the phone whose call this is (SIP), for effect lists with channel = caller
+    this.queue.push({ name, source, section: force ? undefined : section, settled, force, phone });
     if (!this.scheduled) {
       this.scheduled = true;
       setImmediate(() => this.#drain());
@@ -126,7 +127,7 @@ export class CauseManager {
     }
   }
 
-  #process({ name, source, section, settled, force }) {
+  #process({ name, source, section, settled, force, phone }) {
     if (!this.known.has(name)) {
       this.log.warn('cause.unknown', { cause: name, source });
       return;
@@ -153,7 +154,7 @@ export class CauseManager {
     const secCfg = sec ? this.config.causes[sec] : undefined;
     const burstFiltered = Boolean(secCfg && (secCfg.settleSec > 0 || secCfg.countN > 1));
     if (!burstFiltered && this.#stormy(name)) return this.#suppress(stat, name, 'storm', { source }, 'debug');
-    if (secCfg && !this.#passesFilters(secCfg, sec, { name, source, section }, stat, settled)) return;
+    if (secCfg && !this.#passesFilters(secCfg, sec, { name, source, section, phone }, stat, settled)) return;
     if (burstFiltered && this.#stormy(name)) return this.#suppress(stat, name, 'storm', { source }, 'debug');
 
     this.#rearm(name); // DEACTIVATE_CAUSE … UNTIL CAUSE <this>
@@ -173,11 +174,11 @@ export class CauseManager {
     }
     // Every list the cause starts, in priority order then by name (decisions.md 2026-11-24): each is
     // checked on its own (time mask, already running, rate limits); the RM then sorts out shared channels.
-    for (const listName of mapping.effectLists ?? [mapping.effectList]) this.#route(name, listName, source, stat);
+    for (const listName of mapping.effectLists ?? [mapping.effectList]) this.#route(name, listName, source, stat, phone);
   }
 
   /** One effect list a cause starts: its own rules, then the request to the RM. */
-  #route(name, listName, source, stat) {
+  #route(name, listName, source, stat, phone) {
     const list = this.config.effectLists[listName];
     if (list.timeMask !== '*') {
       if (!this.timeSync.isSynced()) {
@@ -209,7 +210,7 @@ export class CauseManager {
     stat.fired++;
     stat.lastFired = this.clock().toISOString();
     this.log.info('cause.fired', { cause: name, effectList: listName, source });
-    this.rm.request(listName, { cause: name, source });
+    this.rm.request(listName, { cause: name, source, ...(phone ? { phone } : {}) });
   }
 
   /** true = carry on routing; false = suppressed or held back (settle). */
@@ -240,7 +241,7 @@ export class CauseManager {
         if (pending) clearTimeout(pending.timer);
         const timer = setTimeout(() => {
           this.settling.delete(sec);
-          this.emit(item.name, { source: item.source, section: item.section, settled: true });
+          this.emit(item.name, { source: item.source, section: item.section, settled: true, phone: item.phone });
         }, c.settleSec * 1000);
         this.settling.set(sec, { timer, item });
         this.log.debug('cause.settling', { cause: name, section: sec, settleSec: c.settleSec });

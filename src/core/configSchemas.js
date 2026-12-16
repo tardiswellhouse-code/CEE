@@ -486,7 +486,9 @@ export const ENGINE_EVENTS = [
 export const BUILTIN_CAUSES = ENGINE_EVENTS.map((e) => e.name);
 
 /** Channel names no plugin may use: logic is the engine's conduit; self = this sub-effect. */
-export const RESERVED_CHANNELS = ['logic', 'meta', 'self'];
+export const RESERVED_CHANNELS = ['logic', 'meta', 'self', 'caller'];
+/** channel = caller: the phone whose call started the effect list (decisions.md 2026-12-05). */
+export const CALLER_CHANNEL = 'caller';
 /** Retired channel names → hint (decisions.md 2026-11-15). */
 export const RETIRED_CHANNELS = {
   meta: 'renamed (decisions.md 2026-11-17): use channel = logic, or the conduit whose commands the script uses (sip, email, file, syslog, …)',

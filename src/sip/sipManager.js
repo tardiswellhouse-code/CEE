@@ -921,7 +921,7 @@ export class SipManager {
       if (hit) {
         this.log.info('sip.dtmf.match', { digits: tail, cause: hit.cause });
         call.dtmf = '';
-        this.cm?.emit(hit.cause, { source: `sip:dtmf:${tail}`, section: phone.name });
+        this.cm?.emit(hit.cause, { source: `sip:dtmf:${tail}`, section: phone.name, phone: call.line });
         return;
       }
     }
@@ -1132,7 +1132,7 @@ export class SipManager {
     rtp.bind().then(() => {
       if (call.state === 'ended') return rtp.close();
       call.rtp = rtp;
-      if (match) this.cm?.emit(match.cause, { source: `sip:${digits}`, section: match.section });
+      if (match) this.cm?.emit(match.cause, { source: `sip:${digits}`, section: match.section, phone: line.trunk ? undefined : line.name });
       if (line.trunk) this.#ringInbound(call, line.trunk);
     }).catch((err) => {
       this.log.error('sip.call.rtpFailed', { err });

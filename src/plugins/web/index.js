@@ -157,6 +157,7 @@ export function create(ctx) {
       const tls = webCfg.https ? await loadTls({ certFile: webCfg.certFile, keyFile: webCfg.keyFile, stateDir: ctx.engine.stateDir, logger: log }) : null;
       server = createWebServer({
         tls,
+        graphs: ctx.service('fileGraphs') ?? null, // the System page's Graphs card (decisions.md 2026-12-08)
         config: configService,
         // only under systemd (it starts the engine again); by hand there is nothing to bring it back
         readMixer: ctx.simulate ? null : (card) => readMixer(card),

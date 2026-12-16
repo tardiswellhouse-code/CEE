@@ -81,7 +81,7 @@ on a Grandstream HT801, GPIO inputs, DS18B20 probes) — see setup-notes.md.
   and one cause — `when` (a test from the **rule-test registry**, src/causes/ruleTests.js: built-ins
   and plugins' own), `for` (seconds the new state must hold), `emit`, and for a level line `repeatSec`.
   ```ini
-  line.0.when = high    # logic: rises | falls (a change) | high | low (a level) | retrigger | count | pulse
+  line.0.when = high    # logic: rises | falls (a change) | high | low (a level) | retrigger | count | pulse | onTime
   line.0.for  = 120
   line.0.emit = dusk
   ```
@@ -92,7 +92,8 @@ on a Grandstream HT801, GPIO inputs, DS18B20 probes) — see setup-notes.md.
     fires when it happens.
   - logic tests besides the four: `retrigger` (in at the first activation, each one keeps it in
     `holdSec` more — occupancy), `count` (`count` activations within `windowSec`; edge), `pulse`
-    (active shorter than `maxMs`: a short press; edge).
+    (active shorter than `maxMs`: a short press; edge), `onTime` (in while the input has been active
+    `onSec` in total within the last `windowSec`, a sliding window: e.g. a pump on over 30 minutes of any hour).
   - value: `transform` (expression of `x`) → `smooth` (mean / median of `smoothN`) → tests above,
     below, inside, outside, equals (± tolerance), crossing (edge, by direction), rate (per second,
     by direction), change (edge: moved by N since it last fired), stale. Hysteresis widens the way out.
@@ -177,7 +178,7 @@ with their syntax and a form that inserts the command.
 | `SET_VAR <name> = <expr>` | all | global numeric variables, `sys.var.<name>` |
 | `ACTIVATE_CAUSE <cause \| section>`, `DEACTIVATE_CAUSE <cause \| section> [UNTIL CAUSE <c>]` | all | one cause, or a whole section; §3.3 |
 | `SEND_EMAIL to=… subject=… [body=…]` | email | spooled, retried |
-| `WRITE_FILE name=… text=…` / `APPEND_FILE name=… text=…` | file | inside `[plugin.file] writeDir`; plain file names only |
+| `WRITE_FILE name=… text=…` / `APPEND_FILE name=… text=…` | file | inside `[plugin.file] writeDir`; plain file names only; a `[plugin.file] graph` row draws a data log on the System page (decisions.md 2026-12-08) |
 | `SYSLOG <severity> <text>` | syslog | RFC 5424 over UDP to `[plugin.syslog] sendTo` |
 | `REST_GET` / `REST_DELETE url=… [var=…]`, `REST_POST` / `REST_PUT url=… [json=…] [var=…]` | rest | http plugin; `var=` gets the HTTP status (0 = no answer); allowedHosts; optional bearer token |
 | `SIP_CALL`, `SIP_ANSWER`, `HANGUP`, `WAIT_ANSWER timeout=N`, `ON_NOANSWER` / `ON_HANGUP` / `ON_BUSY emit=<cause>` | a phone channel | decisions.md 2026-11-15/16, 2026-11-18 |
@@ -261,7 +262,7 @@ keys case-insensitive, duplicates are errors, did-you-mean suggestions for typos
 | mqtt | per `sub.<name>` row (a topic, wildcards allowed) an input `mqtt.<name>` — event, value (the text or a JSON field) or logic; `mqtt.connected`; the `mqtt` conduit: `MQTT_PUBLISH topic=… [qos=1] [retain] payload=…` | off by default, provisional (not tried against a real broker yet); MQTT 3.1.1, no dependencies, QoS 0/1, TLS, username + password (secret), optional retained online / offline status topic; reconnects |
 | alsa | one sound channel per `sound.<name>` row (a HAT, HDMI, a USB card — each its own pool of `maxStreams` sounds, all playing at once) | per row: ALSA `device` (a dmix by card name), `card` + `mixer` ("control=value; …" set at start), headroom, sox buffer; `cacheSeconds` shared |
 | email | an account row per mailbox, each a channel: SEND_EMAIL sends from it; with inbox = true, the event input `email.<account>` (new mail: subject, from, fromAddress, to, body, date); contacts | SMTP: spool + retry per account; POP3 over TLS, polled; Gmail app password (decisions.md 2026-12-04) |
-| sip | listeners (`listen.<name>.address`, `.port`, `.auth`; 0.0.0.0 = all interfaces); per phone (`phone.<name>.aor`, `.alias`): a channel (kind phone, uncontested), a `sip.<name>` event input; SIP steps; `sip.*` / `sip.<name>.*` expression names | the Pi is registrar and far end (RFC 3261 / 3264 / 4733); one call per phone (decisions.md 2026-11-18) |
+| sip | listeners (`listen.<name>.address`, `.port`, `.auth`; 0.0.0.0 = all interfaces); per phone (`phone.<name>.aor`, `.alias`): a channel (kind phone, uncontested), a `sip.<name>` event input; `sip_phone` causes for one phone or every phone (`phone = *`); a sub-effect on `channel = caller` runs on the phone whose call started the list (decisions.md 2026-12-05); SIP steps; `sip.*` / `sip.<name>.*` expression names | the Pi is registrar and far end (RFC 3261 / 3264 / 4733); one call per phone (decisions.md 2026-11-18) |
 | syslog | `syslog.messages` event input (every line: text, address, severity, facility, hostname, app); `syslog.<source>` per `source.<name>` row (address or subnet, severity names, facility, hostname, app; decisions.md 2026-12-04); SYSLOG out | UDP, `listen.<name>` rows (default port 5140) |
 | http | the `rest` conduit (REST_GET / POST / PUT / DELETE) | allowedHosts, bearer token |
 | web | /control, /diagnostic (System), /admin (Test), /config, /style, REST causes, external API + webhooks | `listen.<name>` rows (an address or an interface name, a port); Node http, SSE; Host check, JSON-only POSTs, CSP |

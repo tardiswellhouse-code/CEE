@@ -104,7 +104,7 @@ function datalists(n) {
   const wrap = el('div');
   wrap.hidden = true;
   const sections = secs('mappings.ini').filter((x) => x.name.startsWith('cause.')).map((x) => restOf(x.name));
-  for (const [id, vals] of [['dl-cause', n.causes], ['dl-effectList', ['null', ...n.lists]], ['dl-timeMask', n.masks], ['dl-channel', [...n.channels.keys()]],
+  for (const [id, vals] of [['dl-cause', n.causes], ['dl-effectList', ['null', ...n.lists]], ['dl-timeMask', n.masks], ['dl-channel', [...n.channels.keys(), ...([...n.channels.values()].includes('phone') ? ['caller'] : [])]], // caller: the phone whose call started it
     ['dl-section', sections], ['dl-sound', data.known.sounds ?? []]]) {
     const dl = el('datalist');
     dl.id = id;

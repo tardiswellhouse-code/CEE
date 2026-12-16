@@ -592,3 +592,93 @@ test('CONTINUE_PARTIAL: a higher list that needs several of its channels takes t
   runner.finish('theme', 1);
   assert.deepEqual(runner.started(), ['night#0', 'night#1', 'night#2', 'theme#0', 'theme#1', 'night#0', 'night#1']);
 });
+
+test('preemption across many shared channels: one partial list on all of them, plus a pool held by another policy', async () => {
+  const cfg = await configFor({
+    night: { priority: 700, policy: 'CONTINUE_PARTIAL', subs: [['a'], ['b'], ['c']] },
+    hum: { priority: 999, policy: 'RESTART_WHEN_CLEAR', subs: [['audio']] },
+    theme: { priority: 3, subs: [['audio'], ['a'], ['b'], ['c']] },
+  }, { streams: 1 });
+  const { rm: r, runner } = setup(cfg);
+  r.request('night');
+  r.request('hum');
+  r.request('theme');
+  assert.equal(state(r, 'theme'), 'active');
+  assert.equal(state(r, 'hum'), 'waiting');
+  for (const i of [0, 1, 2]) assert.equal(runner.get('night', i).state, 'killed');
+  for (const i of [0, 1, 2, 3]) runner.finish('theme', i);
+  assert.equal(state(r, 'night'), 'active');
+  assert.equal(state(r, 'hum'), 'active');
+});
+
+test('preemption across shared channels held by two partial lists and the newcomer needing only some', async () => {
+  const cfg = await configFor({
+    night: { priority: 700, policy: 'CONTINUE_PARTIAL', subs: [['a'], ['b']] },
+    glow: { priority: 500, policy: 'CONTINUE_PARTIAL', subs: [['c'], ['logic']] },
+    show: { priority: 3, subs: [['b'], ['c']] },
+  });
+  const { rm: r, runner } = setup(cfg);
+  r.request('night');
+  r.request('glow');
+  r.request('show');
+  assert.equal(state(r, 'show'), 'active');
+  assert.equal(runner.get('night', 0).state, 'running'); // a: not needed, stays on
+  assert.equal(runner.get('night', 1).state, 'killed');
+  assert.equal(runner.get('glow', 0).state, 'killed');
+  assert.equal(runner.get('glow', 1).state, 'running');
+});
+
+test('a partial list of equal or higher priority is still never taken, on any of its channels', async () => {
+  const cfg = await configFor({
+    night: { priority: 3, policy: 'CONTINUE_PARTIAL', subs: [['a'], ['b'], ['c']] },
+    show: { priority: 3, subs: [['a'], ['b'], ['c']] },
+  });
+  const { rm: r, runner } = setup(cfg);
+  r.request('night');
+  r.request('show');
+  assert.equal(state(r, 'show'), 'waiting');
+  for (const i of [0, 1, 2]) assert.equal(runner.get('night', i).state, 'running');
+});
+
+// ------------------------------------------------------------------ channel = caller (decisions.md 2026-12-05)
+
+function callerSetup() {
+  const sub = (channel) => ({ channel, steps: [], terminateSpec: { condition: { type: 'self' } } });
+  const config = {
+    channels: { box: { kind: 'phone', conduit: true }, droid: { kind: 'phone', conduit: true }, lamp: { kind: 'pwm' }, logic: { kind: 'logic', conduit: true } },
+    effectLists: {
+      menu: { priority: 5, subeffects: [sub('caller'), sub('lamp')] },
+      scare: { priority: 9, subeffects: [sub('box')] },
+    },
+  };
+  return setup(config);
+}
+
+test('channel = caller: the list runs on the phone whose call started it, each time', () => {
+  const { rm: r, runner } = callerSetup();
+  r.request('menu', { cause: 'm', phone: 'droid' });
+  assert.equal(runner.get('menu', 0).channel, 'droid');
+  assert.equal(runner.get('menu', 0).phone, 'droid'); // passed on to the run (its EMITs carry it)
+  runner.finish('menu', 0);
+  runner.finish('menu', 1);
+  r.request('menu', { cause: 'm', phone: 'box' });
+  assert.equal(runner.get('menu', 0).channel, 'box');
+});
+
+test("channel = caller: follows the phone's own contest rule (phones are conduits: never queued behind another list)", () => {
+  const { rm: r, runner } = callerSetup();
+  r.request('scare');
+  r.request('menu', { cause: 'm', phone: 'box' });
+  assert.equal(runner.get('scare', 0).state, 'running'); // the SIP manager, not the RM, decides who holds the call
+  assert.equal(runner.get('menu', 0).channel, 'box');
+  assert.equal(state(r, 'menu'), 'active');
+});
+
+test('channel = caller: without a phone (a web button, a timer) the list is not started, with a WARN', () => {
+  const { rm: r, runner, ev } = callerSetup();
+  r.request('menu', { cause: 'web' });
+  r.request('menu', { cause: 'x', phone: 'lamp' }); // not a phone
+  assert.equal(state(r, 'menu'), 'inactive');
+  assert.equal(runner.runs.length, 0);
+  assert.equal(ev('effectList.noCaller').length, 2);
+});

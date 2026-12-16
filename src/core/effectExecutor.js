@@ -104,7 +104,6 @@ export class EffectExecutor {
 
   /** Advance every running sub-effect to time `now` (called by the timer, or by tests). */
   tick(now = this.now()) {
-    this.timeNow = null; // sys.time recomputed lazily once per tick
     for (const run of [...this.runs]) run.tick(now);
   }
 
@@ -119,19 +118,16 @@ export class EffectExecutor {
 
   // ------------------------------------------------------------------ services for runs
 
+  /** sys.time.*, read from the clock at every use: never a stored copy (decisions.md 2026-12-16). */
   sysTime() {
-    if (!this.timeNow) {
-      const d = this.wallClock();
-      const h = d.getHours();
-      this.timeNow = timeParts(d);
-    }
-    return this.timeNow;
+    return timeParts(this.wallClock());
   }
 
   context(t = 0) {
+    const ex = this;
     return {
       t,
-      time: this.sysTime(),
+      get time() { return ex.sysTime(); }, // live at each read, even if this context is kept
       var: (n) => this.vars.get(n),
       channel: (n) => this.rm.channel(n),
       effectList: (n) => this.rm.effectList(n),
@@ -141,10 +137,10 @@ export class EffectExecutor {
     };
   }
 
-  emitAfter(cause, sec, source) {
+  emitAfter(cause, sec, source, phone) {
     const timer = setTimeout(() => {
       this.afterTimers.delete(timer);
-      this.cm.emit(cause, { source });
+      this.cm.emit(cause, { source, phone });
     }, sec * 1000);
     this.afterTimers.add(timer);
   }
@@ -192,6 +188,9 @@ class Run {
     this.channel = job.channel;
     this.kind = ex.kindOf(job.channel);
     this.label = { effectList: job.list, index: job.index, channel: job.channel };
+    // The phone whose call this run belongs to: its own channel when that is a phone, else the one
+    // that started the list (channel = caller); passed on with every cause it emits.
+    this.phone = this.kind === 'phone' ? job.channel : job.phone ?? undefined;
     this.state = 'running';
     this.lastValue = 0;
     this.playing = null; // { handle, token, done }
@@ -212,7 +211,7 @@ class Run {
   }
 
   emit(cause) {
-    if (cause) this.ex.cm.emit(cause, { source: `${this.job.list}#${this.job.index}` });
+    if (cause) this.ex.cm.emit(cause, { source: `${this.job.list}#${this.job.index}`, phone: this.phone });
   }
 
   log(level, event, fields = {}) {
@@ -358,8 +357,8 @@ class Run {
         ex.outputs.setDirection?.(this.channel, 'stop');
         break;
       case 'emit':
-        if (step.afterSec > 0) ex.emitAfter(step.cause, step.afterSec, source);
-        else ex.cm.emit(step.cause, { source });
+        if (step.afterSec > 0) ex.emitAfter(step.cause, step.afterSec, source, this.phone);
+        else ex.cm.emit(step.cause, { source, phone: this.phone });
         break;
       case 'cue':
         ex.rm.cueFire(this.job.list, step.name);

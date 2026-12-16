@@ -25,6 +25,7 @@ import { sipRuntimes } from './sip/steps.js';
 import { emailRuntimes } from './email/steps.js';
 import { createFileWatch } from './file/watch.js';
 import { fileRuntimes } from './file/steps.js';
+import { createGraphs } from './file/graph.js';
 import { syslogRuntimes } from './syslog/steps.js';
 import { httpRuntimes } from './http/steps.js';
 import { createPop3 } from './pop3/index.js';
@@ -391,6 +392,10 @@ export const file = {
   create(ctx) {
     const watches = [];
     return {
+      init() {
+        // The System page's Graphs card (decisions.md 2026-12-08).
+        ctx.provide('fileGraphs', createGraphs({ writeDir: ctx.config.writeDir, rows: ctx.config.graph ?? [] }));
+      },
       attach({ executor }) {
         const rt = fileRuntimes({ writeDir: ctx.config.writeDir, simulate: ctx.simulate, logger: ctx.logger });
         for (const [kind, r] of Object.entries(rt)) executor.registerStepRuntime(kind, r);

@@ -188,8 +188,9 @@ export const onewire = m('onewire', 'Raspberry Pi 1-Wire (DS18B20)', {
 
 // What a watch row's input is: text and lines → event; number → value; json → its kind (decisions.md 2026-12-04).
 const watchKind = (w) => (w.format === 'json' ? w.kind : w.format === 'number' ? 'value' : 'event');
-export const file = m('file', 'Files (inputs read from files; WRITE_FILE / APPEND_FILE)', {
+export const file = m('file', 'Files (inputs read from files; WRITE_FILE / APPEND_FILE; graphs)', {
   help: 'Reads files as inputs, one watch row each, and lets scripts write files (WRITE_FILE / APPEND_FILE on channel file). '
+    + 'A graph row draws a data log that APPEND_FILE writes (a line per reading) on the System page. '
     + 'A watched file is either a status file another program keeps rewriting (format text, number or json: the input is its '
     + 'current contents) or a log another program adds lines to (format lines: each new line is an event, which an event '
     + 'cause tests, e.g. with a pattern).',
@@ -218,10 +219,26 @@ export const file = m('file', 'Files (inputs read from files; WRITE_FILE / APPEN
           help: 'The input counts as stale when the file is missing, unreadable, or not changed for this many seconds (0 = never by age). '
             + 'For lines: no new line for that long. An event cause can fire on stale (emitOnStale).' }),
       } },
+      // Graphs of data logs (decisions.md 2026-12-08): a file APPEND_FILE writes, drawn on the System page.
+      graph: { keyed: NAME, keyMessage: 'the graph name: letters, digits and _', fields: {
+        file: f.string({ required: true, nonEmpty: true, help: 'The data log: a file name in writeDir that APPEND_FILE writes, e.g. wellTemp.csv.' }),
+        show: f.bool({ default: true, help: 'Ticked: the System page\'s Graphs card offers this graph.' }),
+        label: f.string({ default: '', help: 'The name the System page shows (empty = the row name).' }),
+        unit: f.string({ default: '', help: 'The unit of the Y values, e.g. °C.' }),
+        separator: f.enum(['comma', 'tab', 'semicolon', 'space'], { default: 'comma',
+          help: 'What separates the columns on a line. (space: a date and time written with a space between count as two columns.)' }),
+        x: f.int({ default: 1, min: 0, max: 50,
+          help: 'The column for X (1 = the first). A date and time makes a time axis (a date column followed by a time column, {sys.time.date},{sys.time.clock}, counts as one); numbers make a number axis. 0 = no X column: the lines in order.' }),
+        y: f.int({ default: 0, min: 0, max: 50,
+          help: 'The column for Y, a number (1 = the first). 0 = the last column, e.g. a log of just the value.' }),
+        maxLines: f.int({ default: 5000, min: 10, max: 100000, help: 'Draw at most this many of the last lines.' }),
+      } },
     },
-    check: (v) => v.watch.flatMap((w) => [
-      ...(w.path.startsWith('/') || /^[A-Za-z]:[\\/]/.test(w.path) ? [] : [`watch.${w.key}.path must be an absolute path`]),
-    ]),
+    check: (v) => [
+      ...v.watch.flatMap((w) => (w.path.startsWith('/') || /^[A-Za-z]:[\\/]/.test(w.path) ? [] : [`watch.${w.key}.path must be an absolute path`])),
+      ...(v.graph ?? []).flatMap((g) => (/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(g.file) && !g.file.includes('..') ? []
+        : [`graph.${g.key}.file must be a plain file name in writeDir (letters, digits, . _ -), not a path`])),
+    ],
   },
   provides: (v) => ({
     channels: [{ name: 'file', kind: 'file', conduit: true, label: 'Files (WRITE_FILE, APPEND_FILE)' }],

@@ -32,6 +32,7 @@ import { EventEmitter } from 'node:events';
 
 export const MAX_PASS_DEPTH = 20;
 export const AUDIO = 'audio';
+const CALLER = 'caller'; // channel = caller (decisions.md 2026-12-05)
 
 export class ResourceManager {
   /**
@@ -55,6 +56,8 @@ export class ResourceManager {
       // a sound output is a pool of maxStreams sounds; every other channel holds one sub-effect
       this.channels.set(name, { name, capacity: c.kind === 'audio' ? c.maxStreams ?? 3 : 1, holders: new Set() });
     }
+    this.channelCfg = config.channels;
+    this.phones = new Set(Object.entries(config.channels).filter(([, c]) => c.kind === 'phone').map(([n]) => n));
     this.audioChannels = new Set(Object.entries(config.channels).filter(([, c]) => c.kind === 'audio').map(([n]) => n));
     if (!this.channels.has(AUDIO) && !this.audioChannels.size) { // no sound plugin: 'audio' still exists (scripts name it)
       this.channels.set(AUDIO, { name: AUDIO, capacity: 3, holders: new Set() });
@@ -67,10 +70,12 @@ export class ResourceManager {
       const list = { name, cfg, priority: cfg.priority, state: 'inactive', reservedAt: 0, cause: null, subs: [], cues: new Map(), endedByCause: new Set() };
       list.subs = cfg.subeffects.map((sub, index) => ({
         list, index, sub, channel: sub.channel, exclusive: !config.channels[sub.channel]?.conduit,
+        caller: sub.channel === CALLER, // channel = caller: the phone whose call started the list, set per request
         status: 'done', gen: 0, handle: null, startedAt: 0,
         dep: depKey(sub.terminateSpec?.condition, name),
       }));
       list.need = countNeed(list.subs);
+      list.hasCaller = list.subs.some((s) => s.caller);
       this.lists.set(name, list);
     }
 
@@ -169,7 +174,7 @@ export class ResourceManager {
   // ------------------------------------------------------------------ commands
 
   /** Called by the Cause Manager for a qualified cause. */
-  request(name, { cause = null, source = null } = {}) {
+  request(name, { cause = null, source = null, phone = null } = {}) {
     const list = this.lists.get(name);
     if (!list) {
       this.log.error('rm.unknownEffectList', { effectList: name });
@@ -179,11 +184,26 @@ export class ResourceManager {
       this.log.debug('rm.request.alreadyQueued', { effectList: name, cause });
       return;
     }
+    // channel = caller (decisions.md 2026-12-05): bound to the phone whose call started it, for this run.
+    if (list.hasCaller && (!phone || !this.phones.has(phone))) {
+      this.log.warn('effectList.noCaller', { effectList: name, cause, source,
+        hint: 'channel = caller needs a phone call to start it (a sip_phone cause, or an EMIT from an effect on a phone)' });
+      return;
+    }
     if (list.state === 'active') {
       // Only reachable for idempotent = false (the CM suppresses the rest): restart from the top.
       this.log.info('effectList.restarted', { effectList: name, cause });
       for (const s of list.subs) this.#stopSub(s, true);
       list.state = 'inactive';
+    }
+    if (list.hasCaller) {
+      for (const s of list.subs) {
+        if (!s.caller) continue;
+        s.channel = phone;
+        s.exclusive = !this.channelCfg[phone]?.conduit; // phones are conduits: the SIP manager decides who holds the call
+      }
+      list.need = countNeed(list.subs);
+      list.phone = phone;
     }
     this.#enqueue(list, { cause, source });
     this.#settle();
@@ -476,7 +496,7 @@ export class ResourceManager {
     this.log.debug('subeffect.started', { effectList: s.list.name, index: s.index, channel: s.channel });
     try {
       s.handle = this.runner.start(
-        { list: s.list.name, index: s.index, sub: s.sub, channel: s.channel, priority: s.list.priority, resumed },
+        { list: s.list.name, index: s.index, sub: s.sub, channel: s.channel, priority: s.list.priority, resumed, phone: s.list.phone },
         { onEnded: (reason) => this.#onEnded(s, gen, reason) },
       );
     } catch (err) {

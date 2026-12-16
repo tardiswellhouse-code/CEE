@@ -155,6 +155,46 @@ const LOGIC = {
         },
       };
     } },
+  onTime: { needs: ['onSec', 'windowSec'], fields: { onSec: f.number({ min: 0.1 }), windowSec: f.number({ min: 0.1 }) },
+    check: (r) => (r.onSec > 0 && r.windowSec > 0 && !(r.onSec <= r.windowSec) ? ['onSec must not be more than windowSec'] : []),
+    help: 'in while the input has been active for onSec or more in total within the last windowSec (a sliding window: '
+      + 'e.g. a pump on for over 30 minutes of any hour, in one run or many)',
+    fieldHelp: { onSec: 'Seconds of on-time, added up, that puts it in.', windowSec: 'Over how many seconds back (a sliding window).' },
+    create: (r, api) => {
+      const W = r.windowSec * 1000;
+      const need = r.onSec * 1000;
+      const runs = []; // [start, end | null] — end null: on now
+      let timer = null;
+      const total = (t) => runs.reduce((s, [a, b]) => s + Math.max(0, Math.min(b ?? t, t) - Math.max(a, t - W)), 0);
+      const check = () => {
+        api.clearTimer(timer);
+        timer = null;
+        const t = api.now();
+        while (runs.length && runs[0][1] !== null && runs[0][1] <= t - W) runs.shift();
+        const sum = total(t);
+        api.setState(sum >= need);
+        // The total changes at a constant rate until the next break point (a run's start or end
+        // leaving the window): wake at that point or where the total crosses `need`, whichever is first.
+        const on = runs.length && runs.at(-1)[1] === null ? 1 : 0;
+        const dropping = runs.some(([a, b]) => a <= t - W && (b === null || b > t - W)) ? 1 : 0;
+        const rate = on - dropping;
+        const next = runs.flatMap(([a, b]) => [a + W, b === null ? Infinity : b + W]).filter((x) => x > t);
+        let when = Math.min(...next);
+        if (rate > 0 && sum < need) when = Math.min(when, t + (need - sum) / rate);
+        if (rate < 0 && sum >= need) when = Math.min(when, t + (sum - need) / -rate + 1);
+        if (Number.isFinite(when)) timer = api.setTimer(Math.max(1, Math.ceil(when - t)), check);
+      };
+      return {
+        onValue(v) {
+          const t = api.now();
+          const open = runs.length && runs.at(-1)[1] === null;
+          if (v === 1 && !open) runs.push([t, null]);
+          else if (v === 0 && open) runs.at(-1)[1] = t;
+          check();
+        },
+        stop: () => api.clearTimer(timer),
+      };
+    } },
   pulse: { needs: ['maxMs'], edge: true, fields: { maxMs: f.int({ min: 1 }) },
     help: 'fires when the input is active for less than maxMs and then released (a short press)',
     fieldHelp: { maxMs: 'The longest press, in milliseconds, that still counts as a short one.' },

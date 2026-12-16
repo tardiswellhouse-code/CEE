@@ -25,7 +25,7 @@ import { computeEnvelope, EnvelopeError } from '../effects/envelope.js';
 import { parseCron } from './cron.js';
 import {
   TIMEMASK, EFFECTLIST, SUBEFFECT, MAPPING, IVR,
-  CAUSE_COMMON, CAUSE_TYPES, BUILTIN_CAUSES, RESERVED_CHANNELS, RETIRED_CHANNELS, NAME_PATTERN, checkCauseFilters,
+  CAUSE_COMMON, CAUSE_TYPES, BUILTIN_CAUSES, RESERVED_CHANNELS, RETIRED_CHANNELS, CALLER_CHANNEL, NAME_PATTERN, checkCauseFilters,
 } from './configSchemas.js';
 import { ENGINE, BUILTIN_MANIFESTS } from '../plugins/manifests.js';
 import { f } from './schema.js';
@@ -680,14 +680,17 @@ function crossCheck({ plugins, mappings }, errors, warnings = []) {
             `sub-effect of '${name}' (line ${usedBy.get(sub.channel)}); only sound outputs (audio …) and conduits (logic, email, …) may appear more than once` });
         } else usedBy.set(sub.channel, sub.source.line);
       }
-      if (RETIRED_CHANNELS[sub.channel]) {
+      const isCaller = sub.channel === CALLER_CHANNEL;
+      if (isCaller && !Object.values(plugins.channels).some((c) => c.kind === 'phone')) {
+        errors.push({ ...at, key: 'channel', message: 'channel = caller needs a phone ([plugin.sip] phone.<name>.aor)' });
+      } else if (RETIRED_CHANNELS[sub.channel]) {
         errors.push({ ...at, key: 'channel', message: `channel '${sub.channel}' no longer exists: ${RETIRED_CHANNELS[sub.channel]}` });
-      } else if (!channelNames.has(sub.channel)) {
+      } else if (!isCaller && !channelNames.has(sub.channel)) {
         errors.push({ ...at, key: 'channel',
           message: `unknown channel '${sub.channel}' in effect list '${name}'${suggest(sub.channel, [...channelNames])}` });
       }
       if (sub.script === undefined || sub.terminate === undefined) continue; // already reported
-      compileSubeffect(sub, name, channelKind(sub.channel, plugins.channels), names, errors, varReads, varsSet, hasAudio, envelopeRefs);
+      compileSubeffect(sub, name, isCaller ? 'phone' : channelKind(sub.channel, plugins.channels), names, errors, varReads, varsSet, hasAudio, envelopeRefs);
     }
     checkCues(name, el.subeffects, errors);
   }

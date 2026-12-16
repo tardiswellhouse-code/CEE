@@ -512,3 +512,203 @@ function renderNames(names) {
     : el('p', 'muted', q ? 'No name matches.' : 'No names yet.'));
 }
 document.getElementById('namesFilter')?.addEventListener('input', () => renderNames(lastNames));
+
+// /diagnostic Graphs (decisions.md 2026-12-08): the data logs a [plugin.file] graph row shows, one at a
+// time (a radio button each), drawn from the file as it stands. Redrawn every minute and on resize.
+if (page === 'diagnostic') {
+  const SVG = 'http://www.w3.org/2000/svg';
+  const svgEl = (tag, attrs) => {
+    const e = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(attrs ?? {})) e.setAttribute(k, v);
+    return e;
+  };
+  const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } } };
+  let graphs = [];
+  let current = null; // the drawn graph's data
+  const chosen = () => document.querySelector('input[name="graph"]:checked')?.value ?? null;
+
+  /** About n round steps covering [lo, hi]. */
+  const ticks = (lo, hi, n = 5) => {
+    const span = hi - lo || 1;
+    const raw = span / n;
+    const mag = 10 ** Math.floor(Math.log10(raw));
+    const step = [1, 2, 2.5, 5, 10].map((s) => s * mag).find((s) => s >= raw);
+    const out = [];
+    for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(Number(v.toPrecision(12)));
+    return out;
+  };
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const timeLabel = (ms, span) => {
+    const d = new Date(ms);
+    const hm = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    return span > 2 * 86400000 ? `${d.getMonth() + 1}/${d.getDate()}${span < 10 * 86400000 ? ` ${hm}` : ''}` : hm;
+  };
+  const fmtY = (v) => (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : String(Number(v.toFixed(3))));
+
+  function draw() {
+    const box = $('graph');
+    box.replaceChildren();
+    $('graphTable').replaceChildren();
+    if (!current) return;
+    const g = current;
+    const spanH = Number($('graphSpan').value);
+    let pts = g.points;
+    if (g.axis === 'time' && spanH > 0) {
+      const since = Date.now() - spanH * 3600000;
+      pts = pts.filter((p) => p[0] >= since);
+    }
+    $('graphSpan').disabled = g.axis !== 'time';
+    const notes = [];
+    if (g.error) notes.push(g.error);
+    else notes.push(`${pts.length} point${pts.length === 1 ? '' : 's'} from ${g.file}`);
+    if (g.skipped) notes.push(`${g.skipped} line${g.skipped === 1 ? '' : 's'} without a number skipped`);
+    if (g.axis === 'line' && g.points.length) notes.push('X: the lines in order');
+    $('graphNote').textContent = notes.join(' · ');
+    if (!pts.length) {
+      box.append(el('p', 'muted', g.error ? 'Nothing to draw yet.' : 'No readings in this span.'));
+      return;
+    }
+
+    if (!box.clientWidth) return; // folded: drawn when it opens (the ResizeObserver below)
+    const W = Math.max(280, box.clientWidth), H = 260;
+    const m = { l: 48, r: 12, t: 10, b: 26 };
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    let x0 = Math.min(...xs), x1 = Math.max(...xs);
+    if (g.axis === 'time' && spanH > 0) { x1 = Math.max(x1, Date.now()); x0 = Math.min(x0, x1 - spanH * 3600000); }
+    if (x0 === x1) { x0 -= 1; x1 += 1; }
+    let y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const yPad = (y1 - y0) * 0.08 || Math.abs(y0) * 0.05 || 1;
+    y0 -= yPad; y1 += yPad;
+    const yt = ticks(y0, y1);
+    y0 = Math.min(y0, yt[0]); y1 = Math.max(y1, yt[yt.length - 1]);
+    const X = (v) => m.l + ((v - x0) / (x1 - x0)) * (W - m.l - m.r);
+    const Y = (v) => m.t + (1 - (v - y0) / (y1 - y0)) * (H - m.t - m.b);
+
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${g.label}${g.unit ? ` (${g.unit})` : ''}` });
+    for (const v of yt) {
+      svg.append(svgEl('line', { class: 'grid', x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v) }));
+      const t = svgEl('text', { class: 'axis', x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end' });
+      t.textContent = fmtY(v);
+      svg.append(t);
+    }
+    if (g.unit) {
+      const u = svgEl('text', { class: 'axis', x: m.l - 6, y: m.t - 0, 'text-anchor': 'end' });
+      u.textContent = g.unit;
+      svg.append(u);
+    }
+    // X ticks: times, numbers or line numbers.
+    const nx = Math.max(2, Math.floor((W - m.l - m.r) / 90));
+    let xt;
+    if (g.axis === 'time') {
+      const steps = [60, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 172800, 604800].map((s) => s * 1000);
+      const step = steps.find((s) => (x1 - x0) / s <= nx) ?? 604800000;
+      const off = new Date(x0).getTimezoneOffset() * 60000; // round to local hours / days
+      xt = [];
+      for (let v = Math.ceil((x0 - off) / step) * step + off; v <= x1; v += step) xt.push(v);
+    } else {
+      xt = ticks(x0, x1, nx).filter((v) => v >= x0 && v <= x1 && (g.axis !== 'line' || Number.isInteger(v)));
+    }
+    for (const v of xt) {
+      const t = svgEl('text', { class: 'axis', x: X(v), y: H - 6, 'text-anchor': 'middle' });
+      t.textContent = g.axis === 'time' ? timeLabel(v, x1 - x0) : String(v);
+      svg.append(t);
+    }
+    // The line, broken where the log has a gap (the engine was off): more than 5× the usual spacing.
+    const gaps = xs.slice(1).map((v, i) => v - xs[i]).filter((d) => d > 0).sort((a, b) => a - b);
+    const usual = gaps.length ? gaps[Math.floor(gaps.length / 2)] : Infinity;
+    let d = '';
+    pts.forEach((p, i) => { d += `${i && p[0] - pts[i - 1][0] <= usual * 5 ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`; });
+    svg.append(svgEl('path', { class: 'series', d }));
+    if (pts.length === 1) svg.append(svgEl('circle', { class: 'dot', cx: X(pts[0][0]), cy: Y(pts[0][1]), r: 4 }));
+
+    // Hover: crosshair, a dot on the nearest reading, its value and X.
+    const cross = svgEl('line', { class: 'cross', y1: m.t, y2: H - m.b, visibility: 'hidden' });
+    const dot = svgEl('circle', { class: 'dot', r: 4, visibility: 'hidden' });
+    svg.append(cross, dot);
+    const tip = el('div', 'tip');
+    tip.hidden = true;
+    const hit = svgEl('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' });
+    svg.append(hit);
+    const show = (ev) => {
+      const r = svg.getBoundingClientRect();
+      const px = ((ev.clientX - r.left) / r.width) * W;
+      const xv = x0 + ((px - m.l) / (W - m.l - m.r)) * (x1 - x0);
+      let lo = 0, hi = pts.length - 1;
+      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (pts[mid][0] < xv) lo = mid; else hi = mid; }
+      const p = Math.abs(pts[lo][0] - xv) <= Math.abs(pts[hi][0] - xv) ? pts[lo] : pts[hi];
+      const cx = X(p[0]), cy = Y(p[1]);
+      cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.setAttribute('visibility', 'visible');
+      dot.setAttribute('cx', cx); dot.setAttribute('cy', cy); dot.setAttribute('visibility', 'visible');
+      tip.replaceChildren(el('b', null, `${p[1]}${g.unit ? ` ${g.unit}` : ''}`), document.createTextNode(`  ${g.axis === 'line' ? `line ${p[0]}` : p[2]}`));
+      tip.hidden = false;
+      tip.style.left = `${(cx / W) * r.width}px`;
+      tip.style.top = `${(cy / H) * r.height}px`;
+    };
+    const hide = () => { cross.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+    hit.addEventListener('pointermove', show);
+    hit.addEventListener('pointerdown', show);
+    hit.addEventListener('pointerleave', hide);
+    box.append(svg, tip);
+
+    const last = pts.slice(-50).reverse();
+    $('graphTable').replaceChildren(table([g.axis === 'line' ? 'Line' : 'X', `${g.label}${g.unit ? ` (${g.unit})` : ''}`],
+      last.map((p) => [g.axis === 'line' ? p[0] : p[2], { text: String(p[1]), cls: 'num' }])));
+  }
+
+  async function loadGraph() {
+    const key = chosen();
+    if (!key) return;
+    try {
+      const r = await fetch(new URL(`/api/graphs/${encodeURIComponent(key)}`, location.origin), { credentials: 'same-origin' });
+      current = r.ok ? await r.json() : { label: key, file: '', points: [], error: `not read (${r.status})` };
+    } catch {
+      current = { label: key, file: '', points: [], error: 'the box did not answer' };
+    }
+    if (chosen() === key) draw();
+  }
+
+  async function loadGraphs() {
+    try {
+      const r = await fetch(new URL('/api/graphs', location.origin), { credentials: 'same-origin' });
+      graphs = r.ok ? (await r.json()).graphs ?? [] : [];
+    } catch {
+      graphs = [];
+    }
+    $('graphsCard').hidden = !graphs.length;
+    if (!graphs.length) return;
+    const pick = $('graphPick');
+    const want = store.get('cee.graph');
+    const sel = graphs.some((g) => g.key === want) ? want : graphs[0].key;
+    pick.replaceChildren(...graphs.map((g) => {
+      const lab = el('label');
+      const inp = el('input');
+      inp.type = 'radio';
+      inp.name = 'graph';
+      inp.value = g.key;
+      inp.checked = g.key === sel;
+      inp.addEventListener('change', () => { store.set('cee.graph', g.key); current = null; draw(); loadGraph(); });
+      lab.append(inp, document.createTextNode(g.label));
+      return lab;
+    }));
+    const span = store.get('cee.graphSpan');
+    if (span !== null && [...$('graphSpan').options].some((o) => o.value === span)) $('graphSpan').value = span;
+    loadGraph();
+  }
+
+  $('graphSpan').addEventListener('change', () => { store.set('cee.graphSpan', $('graphSpan').value); draw(); });
+  $('graphRefresh').addEventListener('click', loadGraph);
+  // Redraw at the new width: a window resize, or the card opened (a folded card has no width).
+  let resizeTimer = null;
+  let lastW = 0;
+  new ResizeObserver(() => {
+    const w = $('graph').clientWidth;
+    if (w === lastW) return;
+    lastW = w;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(draw, w && !$('graph').childElementCount ? 0 : 150);
+  }).observe($('graph'));
+  setInterval(() => { if (!document.hidden && graphs.length) loadGraph(); }, 60000);
+  loadGraphs();
+}

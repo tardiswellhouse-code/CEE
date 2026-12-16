@@ -85,6 +85,7 @@ export function createWebServer({ cfg, registry, getState, cancel = () => false,
   api = { auth: 'open' }, getConfig = () => ({}), fireCause = async () => ({ result: 'unknown' }), subs = null, config = null,
   discover = async () => null, sipCredentials = null, style = null, tls = null,
   restart = null, // () => void: the engine exits and systemd starts it again (null: not offered)
+  graphs = null, // data-log graphs (src/plugins/file/graph.js): /api/graphs, the System page's Graphs card
   readMixer = null, // async (card) => { card, controls } | { error }: the config page's mixer editor
   logger, host = null, hostnames = defaultHostnames() }) {
   const log = logger.child({ module: 'web' });
@@ -446,7 +447,16 @@ export function createWebServer({ cfg, registry, getState, cancel = () => false,
       if (!apiOk(req, res)) return;
       return reply(res, 200, p === '/api/state' ? getState() : getConfig());
     }
-    let am = /^\/api\/causes\/([^/]+)$/.exec(p);
+    // Data-log graphs (decisions.md 2026-12-08): GET /api/graphs → the shown graphs; /api/graphs/<name> → its points.
+    const gm = /^\/api\/graphs(?:\/([^/]+))?$/.exec(p);
+    if (gm) {
+      if (m !== 'GET') return reply(res, 405, { ok: false, error: 'GET only' });
+      if (!apiOk(req, res)) return;
+      if (!gm[1]) return reply(res, 200, { graphs: graphs?.list() ?? [] });
+      const g = graphs ? await graphs.read(decodeURIComponent(gm[1])) : null;
+      return g ? reply(res, 200, g) : reply(res, 404, { ok: false, error: 'no such graph' });
+    }
+    let am =/^\/api\/causes\/([^/]+)$/.exec(p);
     if (am) {
       if (m !== 'POST') return reply(res, 405, { ok: false, error: 'POST only' });
       if (!apiOk(req, res)) return;
